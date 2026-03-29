@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MusicFlow</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body {
+background: linear-gradient(135deg,#0f172a,#1e1b4b);
+min-height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+color:white;
+font-family:Arial;
+}
+
+.glass{
+background:rgba(255,255,255,0.05);
+backdrop-filter:blur(10px);
+border-radius:20px;
+padding:40px;
+width:400px;
+}
+
+.loader{
+border:4px solid #1f2937;
+border-top:4px solid #3b82f6;
+border-radius:50%;
+width:30px;
+height:30px;
+animation:spin 1s linear infinite;
+margin:auto;
+}
+
+@keyframes spin{
+0%{transform:rotate(0deg);}
+100%{transform:rotate(360deg);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="glass text-center">
+<h1 class="text-3xl font-bold mb-4">MusicFlow</h1>
+
+<input id="urlInput"
+placeholder="Lien YouTube..."
+class="w-full p-3 rounded bg-black mb-4">
+
+<button onclick="startDownload()"
+id="mainBtn"
+class="w-full bg-blue-600 p-3 rounded font-bold">
+Télécharger
+</button>
+
+<div id="statusArea" class="hidden mt-5">
+<div class="loader"></div>
+<p id="statusMsg">Analyse...</p>
+</div>
+</div>
+
+<script>
+async function startDownload(){
+const url = document.getElementById("urlInput").value
+const status = document.getElementById("statusArea")
+const msg = document.getElementById("statusMsg")
+const btn = document.getElementById("mainBtn")
+
+if(!url){
+alert("Colle un lien YouTube")
+return
+}
+
+status.classList.remove("hidden")
+btn.disabled = true
+
+try{
+
+const response = await fetch("http://127.0.0.1:5000/download",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({url:url})
+})
+
+if(!response.ok){
+const error = await response.json()
+alert(error.error)
+throw new Error("Erreur serveur")
+}
+
+msg.innerText = "Téléchargement..."
+
+const blob = await response.blob()
+const downloadUrl = window.URL.createObjectURL(blob)
+
+const a = document.createElement("a")
+a.href = downloadUrl
+a.download = "music.mp4"
+document.body.appendChild(a)
+a.click()
+a.remove()
+
+msg.innerText = "Terminé"
+
+}catch(err){
+alert("Serveur Python non lancé ou erreur")
+console.log(err)
+}
+
+status.classList.add("hidden")
+btn.disabled = false
+}
+</script>
+
+</body>
+</html>
